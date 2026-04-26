@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Friendship Forever</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            width: 100%;
+            min-height: 100vh;
+            background: #0a0a1a;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            overflow: hidden;
+            font-family: 'Georgia', serif;
+        }
+        #fw-canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+        .fw-content {
+            position: relative;
+            z-index: 10;
+            text-align: center;
+            pointer-events: none;
+        }
+        .fw-start-btn {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 20;
+            padding: 22px 50px;
+            font-size: 22px;
+            font-family: 'Georgia', serif;
+            background: linear-gradient(135deg, #6a4c9c, #c678b0);
+            color: #fff;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 0 30px rgba(198,120,176,0.5);
+            transition: transform 0.2s, box-shadow 0.2s;
+            letter-spacing: 1px;
+        }
+        .fw-start-btn:hover {
+            transform: translate(-50%, -50%) scale(1.07);
+            box-shadow: 0 0 50px rgba(198,120,176,0.8);
+        }
+        .fw-hidden { display: none !important; }
+        .fw-big {
+            font-size: clamp(60px, 15vw, 130px);
+            font-weight: bold;
+            color: #e8c9f5;
+            text-shadow: 0 0 40px #c678b0, 0 0 80px #6a4c9c;
+            letter-spacing: 10px;
+            line-height: 1.1;
+        }
+        .fw-sub {
+            font-size: clamp(22px, 5vw, 44px);
+            color: #c9e8f5;
+            text-shadow: 0 0 20px #78b0c6;
+            margin-top: 16px;
+            font-style: italic;
+            letter-spacing: 3px;
+        }
+        .fw-emoji-row {
+            font-size: clamp(40px, 8vw, 80px);
+            margin-top: 24px;
+        }
+        .fw-quote {
+            font-size: clamp(14px, 2.5vw, 22px);
+            color: #f5e8c9;
+            text-shadow: 0 0 10px #c6a878;
+            margin-top: 20px;
+            font-style: italic;
+            max-width: 500px;
+            margin-left: auto;
+            margin-right: auto;
+            line-height: 1.6;
+            letter-spacing: 0.5px;
+        }
+        .fw-num {
+            font-size: clamp(100px, 25vw, 200px);
+            font-weight: bold;
+            color: #78c6b0;
+            text-shadow: 0 0 40px #78c6b0;
+            animation: fw-pop 0.9s ease-out;
+        }
+        .fw-heart {
+            font-size: clamp(80px, 18vw, 150px);
+            animation: fw-pulse 0.9s ease-in-out;
+            color: #c678b0;
+            text-shadow: 0 0 30px #c678b0;
+        }
+        @keyframes fw-pop {
+            0% { transform: scale(0); opacity: 0; }
+            50% { transform: scale(1.2); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        @keyframes fw-pulse {
+            0% { transform: scale(0) rotate(-10deg); opacity: 0; }
+            60% { transform: scale(1.15) rotate(5deg); opacity: 1; }
+            100% { transform: scale(1) rotate(0deg); opacity: 1; }
+        }
+        @keyframes fw-fadeup {
+            0% { transform: translateY(30px); opacity: 0; }
+            100% { transform: translateY(0); opacity: 1; }
+        }
+        .fw-fadein  { animation: fw-fadeup 1s ease-out both; }
+        .fw-fadein2 { animation: fw-fadeup 1s ease-out 0.3s both; }
+        .fw-fadein3 { animation: fw-fadeup 1s ease-out 0.6s both; }
+        .fw-fadein4 { animation: fw-fadeup 1s ease-out 0.9s both; }
+        .fw-float  { display: inline-block; animation: fw-float 2.5s ease-in-out infinite; }
+        .fw-float2 { animation: fw-float 2.5s ease-in-out 0.4s infinite; }
+        @keyframes fw-float {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-12px) rotate(3deg); }
+        }
+        .fw-sparkle {
+            position: absolute;
+            width: 6px; height: 6px;
+            border-radius: 50%;
+            pointer-events: none;
+            animation: fw-sparkle-anim 1.2s ease-out forwards;
+        }
+        @keyframes fw-sparkle-anim {
+            0% { transform: translate(0,0) scale(1); opacity: 1; }
+            100% { transform: translate(var(--sx), var(--sy)) scale(0); opacity: 0; }
+        }
+    </style>
+</head>
+<body>
+    <canvas id="fw-canvas"></canvas>
+    <button class="fw-start-btn" id="fw-btn">✨ Tap to Celebrate ✨</button>
+    <div class="fw-content fw-hidden" id="fw-content"></div>
+
+    <script>
+        const wrap = document.body;
+        const canvas = document.getElementById('fw-canvas');
+        const ctx = canvas.getContext('2d');
+        const btn = document.getElementById('fw-btn');
+        const content = document.getElementById('fw-content');
+
+        function resize() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        resize();
+        window.addEventListener('resize', resize);
+
+        const stars = Array.from({length: 140}, () => ({
+            x: Math.random() * 2000,
+            y: Math.random() * 1200,
+            r: Math.random() * 1.5 + 0.3,
+            a: Math.random(),
+            speed: Math.random() * 0.008 + 0.003
+        }));
+
+        const orbs = Array.from({length: 8}, () => ({
+            x: Math.random() * 2000,
+            y: Math.random() * 1200,
+            r: Math.random() * 60 + 20,
+            color: ['rgba(106,76,156,0.08)','rgba(198,120,176,0.07)','rgba(120,176,198,0.07)','rgba(198,184,120,0.06)'][Math.floor(Math.random()*4)],
+            dx: (Math.random()-0.5)*0.3,
+            dy: (Math.random()-0.5)*0.3
+        }));
+
+        let t = 0;
+
+        function drawBg() {
+            const w = canvas.width, h = canvas.height;
+            ctx.clearRect(0, 0, w, h);
+            const grad = ctx.createRadialGradient(w/2, h/2, 0, w/2, h/2, Math.max(w,h)*0.8);
+            grad.addColorStop(0, '#161030');
+            grad.addColorStop(0.5, '#0e0e20');
+            grad.addColorStop(1, '#070712');
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, w, h);
+
+            for (const o of orbs) {
+                o.x += o.dx; o.y += o.dy;
+                if (o.x < -o.r) o.x = 2000 + o.r;
+                if (o.x > 2000 + o.r) o.x = -o.r;
+                if (o.y < -o.r) o.y = 1200 + o.r;
+                if (o.y > 1200 + o.r) o.y = -o.r;
+                ctx.beginPath();
+                ctx.arc(o.x * w/2000, o.y * h/1200, o.r * w/1400, 0, Math.PI*2);
+                ctx.fillStyle = o.color;
+                ctx.fill();
+            }
+
+            t += 0.01;
+            for (const s of stars) {
+                s.a = 0.3 + 0.7 * (0.5 + 0.5 * Math.sin(t * s.speed * 80 + s.x));
+                ctx.beginPath();
+                ctx.arc(s.x * w/2000, s.y * h/1200, s.r, 0, Math.PI*2);
+                ctx.fillStyle = `rgba(255,255,255,${s.a})`;
+                ctx.fill();
+            }
+        }
+
+        function loop() {
+            drawBg();
+            requestAnimationFrame(loop);
+        }
+
+        function sparkles() {
+            const colors = ['#c678b0','#78b0c6','#c6a878','#78c6b0','#a878c6'];
+            for (let i = 0; i < 6; i++) {
+                setTimeout(() => {
+                    const x = 20 + Math.random() * (window.innerWidth - 40);
+                    const y = 20 + Math.random() * (window.innerHeight * 0.6);
+                    for (let j = 0; j < 20; j++) {
+                        const sp = document.createElement('div');
+                        sp.className = 'fw-sparkle';
+                        sp.style.left = x + 'px';
+                        sp.style.top = y + 'px';
+                        sp.style.background = colors[Math.floor(Math.random()*colors.length)];
+                        const angle = Math.PI * 2 * j / 20;
+                        const vel = 60 + Math.random() * 80;
+                        sp.style.setProperty('--sx', Math.cos(angle)*vel + 'px');
+                        sp.style.setProperty('--sy', Math.sin(angle)*vel + 'px');
+                        document.body.appendChild(sp);
+                        setTimeout(() => sp.remove(), 1300);
+                    }
+                }, i * 500);
+            }
+        }
+
+        function show(html) { content.innerHTML = html; }
+
+        function start() {
+            btn.classList.add('fw-hidden');
+            content.classList.remove('fw-hidden');
+            loop();
+
+            show('<div class="fw-heart">♡</div>');
+            setTimeout(() => show('<div class="fw-num">3</div>'), 1400);
+            setTimeout(() => show('<div class="fw-num">2</div>'), 2400);
+            setTimeout(() => show('<div class="fw-num">1</div>'), 3400);
+
+            setTimeout(() => {
+                show('<div class="fw-big fw-fadein">FRIENDS</div>');
+                sparkles();
+            }, 4400);
+
+            setTimeout(() => {
+                show(`
+                    <div class="fw-big fw-fadein">FRIENDS</div>
+                    <div class="fw-sub fw-fadein2">forever &amp; always</div>
+                    <div class="fw-emoji-row fw-fadein3">
+                        <span class="fw-float">★</span>
+                        <span style="font-size:clamp(40px,8vw,70px); color:#c6a878; text-shadow: 0 0 20px #c6a878; margin:0 18px;">✦</span>
+                        <span class="fw-float fw-float2">★</span>
+                    </div>
+                    <div class="fw-quote fw-fadein4">"A friend is the one who comes in when the whole world has gone out."</div>
+                `);
+                sparkles();
+            }, 6000);
+
+            setTimeout(() => {
+                setInterval(sparkles, 3200);
+            }, 7500);
+        }
+
+        btn.addEventListener('click', start);
+    </script>
+</body>
+</html>
